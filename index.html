@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EchoTune Pro — Morgan-Jay Style Rig (Web)</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #121823;
+      --muted: #1b2533;
+      --text: #eaf2ff;
+      --sub: #9bb0cc;
+      --accent: #7dd3fc;
+      --accent2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fb923c;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 20% -10%, #111a28 0%, #0b0f14 50%, #090c11 100%);
+      color: var(--text);
+      display: flex;
+      align-items: start;
+      justify-content: center;
+      padding: 24px
+    }
+
+    .app { width: min(1100px, 100%) }
+
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px
+    }
+
+    .title { font-weight: 800; letter-spacing: .2px; font-size: clamp(18px, 2.2vw, 28px) }
+    .subtitle { color: var(--sub); font-size: 12px }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .02));
+      border: 1px solid rgba(255, 255, 255, .06);
+      border-radius: var(--radius);
+      padding: 16px
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+
+    .row {
+      background: var(--panel); border-radius: 14px; padding: 14px;
+      border: 1px solid rgba(255, 255, 255, .06)
+    }
+    .row h3 { font-size: 13px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: .25px; color: #cfe3ff }
+
+    .row .field {
+      display: grid; grid-template-columns: auto 1fr auto;
+      gap: 10px; align-items: center; margin: 8px 0
+    }
+    .row .field label { font-size: 12px; color: var(--sub) }
+
+    input[type="range"] { width: 100% }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px }
+
+    button {
+      background: linear-gradient(180deg, #1c2533, #141b27);
+      border: 1px solid #2a364a; color: var(--text);
+      border-radius: 12px; padding: 9px 13px; cursor: pointer; font-weight: 700; letter-spacing: .2px;
+      transition: transform .06s ease, filter .2s ease, border-color .2s ease
+    }
+    button:hover { filter: brightness(1.06) }
+    button:active { transform: translateY(1px) }
+    button.primary { background: linear-gradient(180deg, #1e293b, #0f172a); border-color: #334155 }
+    button.go { background: linear-gradient(180deg, #1e3a2f, #152721); border-color: #275a49 }
+    button.danger { background: linear-gradient(180deg, #3a1e1e, #2a0f0f); border-color: #5a2727 }
+
+    .switch { display: inline-flex; align-items: center; gap: 8px }
+    .switch input {
+      appearance: none; width: 42px; height: 24px; border-radius: 20px; background: #2a3344;
+      position: relative; outline: none; border: 1px solid #39455c; transition: .2s
+    }
+    .switch input:checked { background: #214a37; border-color: #2e7a5f }
+    .switch input::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+      background: #cfe3ff; transition: .2s
+    }
+    .switch input:checked::after { left: 22px }
+
+    select, input[type="range"] { accent-color: var(--accent) }
+    select {
+      background: #101827; color: var(--text); border: 1px solid #2b3a51; border-radius: 10px;
+      padding: 8px 10px; font-weight: 700
+    }
+
+    .meter { height: 12px; background: #121a27; border: 1px solid #223047; border-radius: 999px; overflow: hidden }
+    .meter>i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #22d3ee, #a78bfa) }
+
+    .note { font-size: 12px; color: var(--sub); margin-top: 8px }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: #c2d2ee }
+
+    footer {
+      margin-top: 12px; color: #8aa1c4; font-size: 12px;
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap
+    }
+
+    .kbd { padding: 2px 6px; border: 1px solid #2a3b54; border-radius: 6px; font-size: 11px; color: #cfe3ff; background: #0e1522 }
+    .pill { border: 1px solid #31425e; border-radius: 999px; padding: 3px 8px; font-size: 11px; color: #cfe3ff; background: #0f1624 }
+    .hidden { display: none }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="title">EchoTune Pro <span class="subtitle">· Morgan-Jay style: live autotune, echo, reverb, guitar</span></div>
+        <div class="subtitle">Use <b>headphones</b>. In OS/browser, disable auto echo-cancellation/noise suppression for best results.</div>
+      </div>
+      <div class="btns">
+        <button id="start" class="primary">Enable Audio</button>
+        <button id="bypass">Bypass</button>
+        <button id="tap">Tap Tempo</button>
+        <button id="mute" class="danger">Mute</button>
+      </div>
+    </header>
+
+    <!-- Quick Controls (Simple Mode) -->
+    <div class="card" id="quick">
+      <div class="row">
+        <h3 style="display:flex;align-items:center;gap:8px">Simple Mode <span class="pill">Best for fun & chill</span></h3>
+        <div class="field"><label>Autotune</label><input id="qTune" type="range" min="0" max="100" step="1" value="75"><span class="mono" id="qTuneLabel">Snappy</span></div>
+        <div class="field"><label>Echo</label><input id="qEcho" type="range" min="0" max="100" step="1" value="60"><span class="mono" id="qEchoLabel">Groovy</span></div>
+        <div class="field"><label>Reverb</label><input id="qVerb" type="range" min="0" max="100" step="1" value="55"><span class="mono" id="qVerbLabel">Big Hall</span></div>
+        <div class="note">Tip: Use <span class="kbd">Tap Tempo</span> to sync the echo with what you're humming.</div>
+        <div class="btns" style="margin-top:10px">
+          <button id="advToggle">Show Advanced Controls</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid hidden" id="advanced">
+      <div class="card">
+        <div class="row">
+          <h3>Inputs</h3>
+          <div class="field"><label>Mic Device</label><select id="micSel"></select><span></span></div>
+          <div class="field"><label>Guitar/Line Device</label><select id="gtrSel"></select><span></span></div>
+          <div class="note">If you have a 2-channel audio interface, select Mic on input 1 and Guitar/Line on input 2 (as exposed by your browser).</div>
+        </div>
+
+        <div class="controls">
+          <div class="row">
+            <h3>Autotune</h3>
+            <div class="field"><label>Enable</label><span class="switch"><input id="pitchOn" type="checkbox" checked /></span><span class="mono" id="noteReadout">–</span></div>
+            <div class="field"><label>Key</label>
+              <select id="key"></select>
+              <span class="mono" id="bpmReadout">BPM: –</span>
+            </div>
+            <div class="field"><label>Scale</label>
+              <select id="scale"></select>
+              <span class="pill">Shortcuts: <span class="kbd">K/J</span> key ±, <span class="kbd">T</span> tap</span>
+            </div>
+            <div class="field"><label>Retune Speed</label><input id="retune" type="range" min="0" max="1" step="0.01" value="0.9"><span class="mono" id="retuneVal">0.90</span></div>
+            <div class="field"><label>Strength</label><input id="strength" type="range" min="0" max="1" step="0.01" value="0.95"><span class="mono" id="strengthVal">0.95</span></div>
+            <div class="field"><label>Humanize</label><input id="humanize" type="range" min="0" max="1" step="0.01" value="0.2"><span class="mono" id="humanizeVal">0.20</span></div>
+          </div>
+
+          <div class="row">
+            <h3>Harmonies</h3>
+            <div class="field"><label>3rd Up</label><input id="harm3" type="range" min="0" max="1" step="0.01" value="0"><span class="mono" id="harm3Val">0.00</span></div>
+            <div class="field"><label>6th Up</label><input id="harm6" type="range" min="0" max="1" step="0.01" value="0"><span class="mono" id="harm6Val">0.00</span></div>
+            <div class="field"><label>Octave Up</label><input id="harmOct" type="range" min="0" max="1" step="0.01" value="0.15"><span class="mono" id="harmOctVal">0.15</span></div>
+          </div>
+
+          <div class="row">
+            <h3>Echo (ducked)</h3>
+            <div class="field"><label>Sync</label>
+              <select id="noteDiv">
+                <option value="1">Quarter</option>
+                <option value="0.5">Eighth</option>
+                <option value="0.75">Dotted Eighth</option>
+                <option value="1.5">Dotted Quarter</option>
+                <option value="2">Half</option>
+              </select>
+              <span class="mono" id="delayMs">– ms</span>
+            </div>
+            <div class="field"><label>Manual Time (ms)</label><input id="delayTime" type="range" min="1" max="900" step="1" value="280"><span class="mono" id="delayTimeVal">280</span></div>
+            <div class="field"><label>Feedback</label><input id="feedback" type="range" min="0" max="0.92" step="0.01" value="0.35"><span class="mono" id="feedbackVal">0.35</span></div>
+            <div class="field"><label>HF Damping</label><input id="hfDamp" type="range" min="500" max="12000" step="100" value="4500"><span class="mono" id="hfDampVal">4500</span></div>
+            <div class="field"><label>Ducking Amount</label><input id="duckAmt" type="range" min="0" max="1" step="0.01" value="0.55"><span class="mono" id="duckAmtVal">0.55</span></div>
+            <!-- NEW: first repeat timing offset -->
+            <div class="field">
+              <label>First Hit Offset (ms)</label>
+              <input id="echoOffset" type="range" min="-150" max="150" step="5" value="-60">
+              <span class="mono" id="echoOffsetVal">-60</span>
+            </div>
+          </div>
+
+          <div class="row">
+            <h3>Reverb</h3>
+            <div class="field"><label>Amount</label><input id="reverbAmt" type="range" min="0" max="1" step="0.01" value="0.5"><span class="mono" id="reverbAmtVal">0.50</span></div>
+            <div class="field"><label>Tail (s)</label><input id="reverbTail" type="range" min="0.5" max="6" step="0.1" value="3.8"><span class="mono" id="reverbTailVal">3.8</span></div>
+            <div class="field"><label>Pre-Delay (ms)</label><input id="preDelay" type="range" min="0" max="120" step="1" value="50"><span class="mono" id="preDelayVal">50</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h3>Guitar/Line FX</h3>
+          <div class="field"><label>Enable</label><span class="switch"><input id="gtrOn" type="checkbox" checked /></span><span class="mono" id="tuner">Tuner: –</span></div>
+          <div class="field"><label>Level</label><input id="gtrLevel" type="range" min="0" max="1" step="0.01" value="0.75"><span class="mono" id="gtrLevelVal">0.75</span></div>
+          <div class="field"><label>Chorus</label><input id="chorusAmt" type="range" min="0" max="1" step="0.01" value="0.15"><span class="mono" id="chorusAmtVal">0.15</span></div>
+          <div class="field"><label>Gtr → Reverb</label><input id="gtrRev" type="range" min="0" max="1" step="0.01" value="0.2"><span class="mono" id="gtrRevVal">0.20</span></div>
+        </div>
+
+        <div class="row">
+          <h3>Mixer</h3>
+          <div class="field"><label>Vocal Dry</label><input id="dry" type="range" min="0" max="1" step="0.01" value="0.8"><span class="mono" id="dryVal">0.80</span></div>
+          <div class="field"><label>Vocal FX (wet)</label><input id="wet" type="range" min="0" max="1" step="0.01" value="0.62"><span class="mono" id="wetVal">0.62</span></div>
+          <div class="field"><label>Master</label><input id="master" type="range" min="0" max="1" step="0.01" value="0.9"><span class="mono" id="masterVal">0.90</span></div>
+          <div class="field"><label>Limiter</label><span class="switch"><input id="limiterOn" type="checkbox" checked /></span><span class="mono">Protects from feedback/clipping</span></div>
+        </div>
+
+        <div class="row">
+          <h3>Status & Transport</h3>
+          <div class="field"><label>Mic Level</label>
+            <div class="meter" style="width:100%"><i id="meterMic"></i></div><span class="mono" id="dbMic">–∞ dB</span>
+          </div>
+          <div class="field"><label>Gtr Level</label>
+            <div class="meter" style="width:100%"><i id="meterGtr"></i></div><span class="mono" id="dbGtr">–∞ dB</span>
+          </div>
+          <div class="btns" style="margin-top:6px">
+            <button id="recBtn" class="go">Start Recording</button>
+            <a id="dl" class="mono" download style="display:none">Download last take</a>
+            <span class="pill">Keys: <span class="kbd">Space</span> bypass · <span class="kbd">R</span> record · <span class="kbd">1/2/3</span> harmonies</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <h3>Presets</h3>
+          <div class="btns">
+            <button data-preset="morgan" class="primary">Morgan-Jay (default)</button>
+            <button data-preset="stairwell">Stairwell</button>
+            <button data-preset="ballad">Ballad Hall</button>
+            <button data-preset="loose">Loose Talk-Tune</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div>Browser approximation of a stage vocal rig with autotune + echo + reverb + guitar. Works best in Chrome/Edge. Headphones recommended.</div>
+      <div class="mono">If delay sounds off-beat, <b>Tap Tempo</b> to your song (or type <span class="kbd">T</span>).</div>
+    </footer>
+  </div>
+
+  <script>
+    // ======= Utilities =======
+    const $ = (id) => document.getElementById(id);
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], chromatic: [0,1,2,3,4,5,6,7,8,9,10,11] };
+    const scaleEntries = [['major', 'Major'], ['minor', 'Natural Minor'], ['chromatic', 'Chromatic']];
+    function freqToMidi(f) { return 69 + 12 * Math.log2(f / 440); }
+    function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    // ======= Globals =======
+    let ctx, master, limiter, mixBus, recDest, mediaRec, recChunks = [];
+    let micSrc, gtrSrc, micAnalyser, gtrAnalyser;
+    let dryGain, wetGain, masterGain;
+    let delayNode, fbGain, hfFilter, duckGain;
+    let convolver, reverbGain, preDelayNode;
+    let pitchNode, pitchEnabled = true, lastRatio = 1.0;
+    let harmNodes = { third: null, sixth: null, oct: null };
+    let harmGains = { third: null, sixth: null, oct: null };
+    let gtrGain, gtrToRevGain, chorusDelay, chorusLFO, chorusDepth;
+    let bpm = 85, taps = [];
+    let bypass = false, muted = false;
+
+    // ======= Worklet: granular pitch shifter =======
+    const workletCode = `
+  class GranularPitchShiftProcessor extends AudioWorkletProcessor {
+    static get parameterDescriptors(){ return [{ name:'pitchRatio', defaultValue:1.0, minValue:0.25, maxValue:4.0, automationRate:'k-rate' }]; }
+    constructor(){ super(); this.buffer = new Float32Array(96000); this.wi=0; this.grain=512; this.overlap=0.5; this.phase=0; }
+    process(inputs, outputs, parameters){
+      const input = inputs[0]; const output = outputs[0]; if(!input[0]||!output[0]) return true;
+      const inL = input[0]; const outL = output[0]; const len=this.buffer.length; const hop=this.grain*(1-this.overlap)|0; const ratio = parameters.pitchRatio[0];
+      for(let i=0;i<outL.length;i++){
+        this.buffer[this.wi]=inL[i]; this.wi=(this.wi+1)%len; let r=(this.wi - this.grain + len)%len; this.phase+=ratio; while(this.phase>=this.grain){ this.phase-=this.grain; r=(r+hop)%len; }
+        const win = 0.5*(1-Math.cos(2*Math.PI*this.phase/(this.grain-1))); outL[i]=this.buffer[r]*win;
+      }
+      for(let ch=1; ch<output.length; ch++){ output[ch].set(output[0]); }
+      return true;
+    }
+  }
+  registerProcessor('granular-pitchshift', GranularPitchShiftProcessor);
+  `;
+
+    // ======= Setup =======
+    const ui = {
+      start: $('start'), bypass: $('bypass'), mute: $('mute'), tap: $('tap'),
+      micSel: $('micSel'), gtrSel: $('gtrSel'),
+      key: $('key'), scale: $('scale'), pitchOn: $('pitchOn'), retune: $('retune'), strength: $('strength'), humanize: $('humanize'),
+      noteReadout: $('noteReadout'), bpmReadout: $('bpmReadout'),
+      harm3: $('harm3'), harm6: $('harm6'), harmOct: $('harmOct'),
+      delayTime: $('delayTime'), delayTimeVal: $('delayTimeVal'), feedback: $('feedback'), feedbackVal: $('feedbackVal'), hfDamp: $('hfDamp'), hfDampVal: $('hfDampVal'),
+      duckAmt: $('duckAmt'), duckAmtVal: $('duckAmtVal'), noteDiv: $('noteDiv'), delayMs: $('delayMs'),
+      echoOffset: $('echoOffset'), echoOffsetVal: $('echoOffsetVal'),
+      reverbAmt: $('reverbAmt'), reverbAmtVal: $('reverbAmtVal'), reverbTail: $('reverbTail'), reverbTailVal: $('reverbTailVal'), preDelay: $('preDelay'), preDelayVal: $('preDelayVal'),
+      dry: $('dry'), dryVal: $('dryVal'), wet: $('wet'), wetVal: $('wetVal'), master: $('master'), masterVal: $('masterVal'), limiterOn: $('limiterOn'),
+      gtrOn: $('gtrOn'), gtrLevel: $('gtrLevel'), gtrLevelVal: $('gtrLevelVal'), chorusAmt: $('chorusAmt'), chorusAmtVal: $('chorusAmtVal'), gtrRev: $('gtrRev'), gtrRevVal: $('gtrRevVal'), tuner: $('tuner'),
+      meterMic: $('meterMic'), dbMic: $('dbMic'), meterGtr: $('meterGtr'), dbGtr: $('dbGtr'),
+      recBtn: $('recBtn'), dl: $('dl'), qTune: $('qTune'), qEcho: $('qEcho'), qVerb: $('qVerb'), qTuneLabel: $('qTuneLabel'), qEchoLabel: $('qEchoLabel'), qVerbLabel: $('qVerbLabel'), advToggle: $('advToggle'), advanced: document.getElementById('advanced')
+    };
+
+    function initKeys() {
+      NOTE_NAMES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; ui.key.appendChild(o); });
+      scaleEntries.forEach(([v, txt]) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; ui.scale.appendChild(o); });
+      ui.key.value = 9; // A by default (guitar-friendly)
+      ui.scale.value = 'chromatic';
+    }
+
+    async function ensureContext() {
+      if (ctx) return;
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      const blob = new Blob([workletCode], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      await ctx.audioWorklet.addModule(url);
+
+      // Buses
+      masterGain = ctx.createGain(); masterGain.gain.value = parseFloat(ui.master.value);
+      limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -8; limiter.knee.value = 12; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.25;
+
+      mixBus = ctx.createGain();
+      mixBus.connect(masterGain).connect(limiter).connect(ctx.destination);
+
+      // Recorder
+      recDest = ctx.createMediaStreamDestination();
+      limiter.connect(recDest);
+
+      // Meters
+      micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048;
+      gtrAnalyser = ctx.createAnalyser(); gtrAnalyser.fftSize = 2048;
+
+      // Vocal chain nodes
+      dryGain = ctx.createGain(); dryGain.gain.value = parseFloat(ui.dry.value);
+      wetGain = ctx.createGain(); wetGain.gain.value = parseFloat(ui.wet.value);
+
+      delayNode = ctx.createDelay(5.0); delayNode.delayTime.value = parseFloat(ui.delayTime.value) / 1000;
+      fbGain = ctx.createGain(); fbGain.gain.value = parseFloat(ui.feedback.value);
+      hfFilter = ctx.createBiquadFilter(); hfFilter.type = 'lowpass'; hfFilter.frequency.value = parseFloat(ui.hfDamp.value);
+      duckGain = ctx.createGain(); duckGain.gain.value = 1.0;
+      delayNode.connect(hfFilter).connect(fbGain).connect(delayNode);
+
+      convolver = ctx.createConvolver();
+      reverbGain = ctx.createGain(); reverbGain.gain.value = parseFloat(ui.reverbAmt.value);
+      preDelayNode = ctx.createDelay(0.2); preDelayNode.delayTime.value = parseFloat(ui.preDelay.value) / 1000;
+      buildIR(parseFloat(ui.reverbTail.value));
+
+      // Pitch & harmonies
+      pitchNode = new AudioWorkletNode(ctx, 'granular-pitchshift', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+      pitchNode.parameters.get('pitchRatio').value = 1.0;
+      harmNodes.third = new AudioWorkletNode(ctx, 'granular-pitchshift');
+      harmNodes.sixth = new AudioWorkletNode(ctx, 'granular-pitchshift');
+      harmNodes.oct = new AudioWorkletNode(ctx, 'granular-pitchshift');
+      harmGains.third = ctx.createGain(); harmGains.third.gain.value = parseFloat(ui.harm3.value);
+      harmGains.sixth = ctx.createGain(); harmGains.sixth.gain.value = parseFloat(ui.harm6.value);
+      harmGains.oct = ctx.createGain(); harmGains.oct.gain.value = parseFloat(ui.harmOct.value);
+
+      // Guitar chain
+      gtrGain = ctx.createGain(); gtrGain.gain.value = parseFloat(ui.gtrLevel.value);
+      chorusDelay = ctx.createDelay(0.03); chorusDelay.delayTime.value = 0.012; // base 12ms
+      chorusDepth = ctx.createGain(); chorusDepth.gain.value = 0.003; // depth in seconds
+      chorusLFO = ctx.createOscillator(); chorusLFO.frequency.value = 0.8; chorusLFO.start();
+      chorusLFO.connect(chorusDepth).connect(chorusDelay.delayTime);
+      gtrToRevGain = ctx.createGain(); gtrToRevGain.gain.value = parseFloat(ui.gtrRev.value);
+
+      // Connect mixers
+      dryGain.connect(mixBus);
+      wetGain.connect(mixBus);
+      gtrGain.connect(mixBus);
+
+      // Enumerate devices once we have permission
+      await populateDevices();
+
+      // UI loops
+      meterLoop(); pitchLoop(); tunerLoop();
+    }
+
+    async function populateDevices() {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const mics = devices.filter(d => d.kind === 'audioinput');
+      [ui.micSel, ui.gtrSel].forEach(sel => {
+        sel.innerHTML = '';
+        mics.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || `Input ${i + 1}`; sel.appendChild(o); });
+      });
+    }
+
+    async function startAudio() {
+      await ensureContext();
+      // Mic stream
+      if (micSrc) try { micSrc.disconnect(); } catch (e) { }
+      const micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { deviceId: ui.micSel.value ? { exact: ui.micSel.value } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+      });
+      micSrc = ctx.createMediaStreamSource(micStream);
+
+      // Guitar stream
+      if (gtrSrc) try { gtrSrc.disconnect(); } catch (e) { }
+      let gtrStream = null; try {
+        gtrStream = await navigator.mediaDevices.getUserMedia({
+          audio: { deviceId: ui.gtrSel.value ? { exact: ui.gtrSel.value } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+        });
+      } catch (e) { /* ignore if only one input exists */ }
+      if (gtrStream) { gtrSrc = ctx.createMediaStreamSource(gtrStream); }
+
+      buildGraph();
+    }
+
+    function buildGraph() {
+      if (!micSrc) return;
+      // Disconnect everything first
+      try { micSrc.disconnect(); } catch (e) { }
+      try { if (gtrSrc) gtrSrc.disconnect(); } catch (e) { }
+
+      // MIC → analyser → pre
+      const micPre = ctx.createGain(); micPre.gain.value = 1;
+      micSrc.connect(micAnalyser); micSrc.connect(micPre);
+
+      // Wet input splitter
+      const wetIn = ctx.createGain();
+      micPre.connect(dryGain);
+      micPre.connect(wetIn);
+
+      // Pitch path
+      const pitchInput = ctx.createGain();
+      wetIn.connect(pitchInput);
+      const wetPost = ctx.createGain(); // merges all wet components
+
+      const toDelay = ctx.createGain();
+      if (pitchEnabled) { pitchInput.connect(pitchNode).connect(toDelay); } else { pitchInput.connect(toDelay); }
+
+      // Harmonies: fixed interval shifters
+      pitchInput.connect(harmNodes.third).connect(harmGains.third).connect(wetPost);
+      pitchInput.connect(harmNodes.sixth).connect(harmGains.sixth).connect(wetPost);
+      pitchInput.connect(harmNodes.oct).connect(harmGains.oct).connect(wetPost);
+
+      // Delay with ducking
+      toDelay.connect(delayNode);
+      delayNode.connect(duckGain).connect(wetPost);
+
+      // Reverb fed by pre-delay from both direct (tuned) voice and delay tail
+      toDelay.connect(preDelayNode).connect(convolver).connect(reverbGain).connect(wetPost);
+      delayNode.connect(preDelayNode);
+
+      // Wet master to output
+      wetPost.connect(wetGain);
+
+      // DUCKING: lower wet when singing (based on mic envelope)
+      startDucker(micAnalyser);
+
+      // GUITAR chain
+      if (gtrSrc) {
+        const gtrPre = ctx.createGain(); gtrPre.gain.value = 1;
+        gtrSrc.connect(gtrAnalyser); gtrSrc.connect(gtrPre);
+        // Chorus send mix based on amount
+        const split = ctx.createGain(); gtrPre.connect(split);
+        const chorusMix = ctx.createGain();
+        split.connect(chorusDelay).connect(chorusMix);
+        split.connect(chorusMix);
+        const chorusAmt = parseFloat(ui.chorusAmt.value);
+        chorusMix.gain.value = chorusAmt;
+        const gtrDryTap = ctx.createGain(); gtrDryTap.gain.value = 1 - chorusAmt;
+        split.connect(gtrDryTap);
+
+        const gtrSum = ctx.createGain();
+        chorusMix.connect(gtrSum); gtrDryTap.connect(gtrSum);
+        gtrSum.connect(gtrGain);
+        gtrSum.connect(gtrToRevGain).connect(convolver);
+      }
+    }
+
+    // ======= IR builder =======
+    function buildIR(seconds) {
+      const rate = ctx.sampleRate; const len = Math.max(1, Math.floor(seconds * rate));
+      const impulse = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        let x = 0; const a = 0.7; // low-diffusion pinkish noise
+        for (let i = 0; i < len; i++) {
+          x = a * x + (Math.random() * 2 - 1) * (1 - a);
+          const t = i / len; const decay = Math.pow(1 - t, 3.6);
+          data[i] = x * decay * (1 - 0.35 * t);
+        }
+      }
+      convolver.buffer = impulse;
+    }
+
+    // ======= Pitch detection & control =======
+    const acBuf = new Float32Array(2048);
+    function autoCorrelate(buf, sampleRate) {
+      let rms = 0; for (let i = 0; i < buf.length; i++) { rms += buf[i] * buf[i]; } rms = Math.sqrt(rms / buf.length); if (rms < 0.01) return null;
+      const MIN_F = 80, MAX_F = 500; const MIN_L = Math.floor(sampleRate / MAX_F), MAX_L = Math.floor(sampleRate / MIN_F);
+      let bestLag = -1, best = 0; for (let lag = MIN_L; lag <= MAX_L; lag++) {
+        let c = 0; for (let i = 0; i < buf.length - lag; i++) c += buf[i] * buf[i + lag];
+        if (c > best) { best = c; bestLag = lag; }
+      }
+      if (bestLag < 0) return null;
+      // refine peak
+      let y0 = 0, y1 = 0, y2 = 0; const l = bestLag;
+      for (let i = 0; i < buf.length - l - 1; i++) { y0 += buf[i] * buf[i + l - 1]; y1 += buf[i] * buf[i + l]; y2 += buf[i] * buf[i + l + 1]; }
+      const denom = (y0 - 2 * y1 + y2); const delta = denom ? 0.5 * (y0 - y2) / denom : 0; const refined = l + delta; return sampleRate / refined;
+    }
+    function quantizeToScale(freq, key, scaleName) {
+      if (!isFinite(freq) || freq <= 0) return { target: freq, note: '–' };
+      const scale = SCALES[scaleName] || SCALES.major; const midi = freqToMidi(freq); const rounded = Math.round(midi);
+      let bestMidi = rounded, bestDiff = 1e9;
+      for (let o = -2; o <= 2; o++) {
+        for (const d of scale) {
+          const m = 12 * Math.round((rounded - key - d) / 12) + key + d + o * 12;
+          const diff = Math.abs(m - midi);
+          if (diff < bestDiff) { bestDiff = diff; bestMidi = m; }
+        }
+      }
+      const target = midiToFreq(bestMidi);
+      const name = NOTE_NAMES[(bestMidi % 12 + 12) % 12] + Math.floor(bestMidi / 12 - 1);
+      return { target, note: name };
+    }
+    function pitchLoop() {
+      if (!micAnalyser) { requestAnimationFrame(pitchLoop); return; }
+      micAnalyser.getFloatTimeDomainData(acBuf);
+      const f = autoCorrelate(acBuf, ctx.sampleRate);
+      const key = parseInt(ui.key.value, 10); const scale = ui.scale.value; const strength = parseFloat(ui.strength.value);
+      let ratio = 1.0, noteTxt = '–';
+      if (f) {
+        const q = quantizeToScale(f, key, scale);
+        noteTxt = q.note;
+        const speed = parseFloat(ui.retune.value);
+        const alpha = 0.05 + 0.9 * speed;
+        const targetRatio = q.target / f;
+        const human = 1 - parseFloat(ui.humanize.value);
+        ratio = lastRatio * (1 - alpha) + targetRatio * alpha;
+        ratio = ratio * strength + 1.0 * (1 - strength);
+        ratio = ratio * human + 1.0 * (1 - human);
+      }
+      if (pitchEnabled) { try { pitchNode.parameters.get('pitchRatio').setValueAtTime(ratio, ctx.currentTime); } catch (e) { } }
+      lastRatio = ratio; ui.noteReadout.textContent = `Note: ${noteTxt} • ratio ${ratio.toFixed(3)}`;
+      requestAnimationFrame(pitchLoop);
+    }
+
+    // ======= Harmonies control =======
+    function setHarmonyIntervals() {
+      const third = 4; const sixth = 9; const oct = 12;
+      harmNodes.third.parameters.get('pitchRatio').value = Math.pow(2, third / 12);
+      harmNodes.sixth.parameters.get('pitchRatio').value = Math.pow(2, sixth / 12);
+      harmNodes.oct.parameters.get('pitchRatio').value = Math.pow(2, oct / 12);
+      harmGains.third.gain.value = parseFloat(ui.harm3.value);
+      harmGains.sixth.gain.value = parseFloat(ui.harm6.value);
+      harmGains.oct.gain.value = parseFloat(ui.harmOct.value);
+      $('harm3Val').textContent = (+ui.harm3.value).toFixed(2);
+      $('harm6Val').textContent = (+ui.harm6.value).toFixed(2);
+      $('harmOctVal').textContent = (+ui.harmOct.value).toFixed(2);
+    }
+
+    // ======= Ducking =======
+    function startDucker(anal) {
+      const amt = parseFloat(ui.duckAmt.value);
+      const data = new Float32Array(anal.fftSize);
+      function loop() {
+        anal.getFloatTimeDomainData(data); let peak = 0;
+        for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > peak) peak = v; }
+        const duck = 1 - amt * Math.min(1, peak * 3);
+        duckGain.gain.setTargetAtTime(duck, ctx.currentTime, 0.02);
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ======= Tuner for guitar =======
+    const gtrBuf = new Float32Array(2048);
+    function tunerLoop() {
+      if (!gtrAnalyser) { requestAnimationFrame(tunerLoop); return; }
+      gtrAnalyser.getFloatTimeDomainData(gtrBuf);
+      const f = autoCorrelate(gtrBuf, ctx.sampleRate);
+      if (f) {
+        const m = Math.round(freqToMidi(f));
+        const name = NOTE_NAMES[(m % 12 + 12) % 12] + Math.floor(m / 12 - 1);
+        ui.tuner.textContent = `Tuner: ${name} (${f.toFixed(1)} Hz)`;
+      } else { ui.tuner.textContent = 'Tuner: –'; }
+      requestAnimationFrame(tunerLoop);
+    }
+
+    // ======= Metering =======
+    function meterLoop() {
+      if (!micAnalyser) { requestAnimationFrame(meterLoop); return; }
+      const b1 = new Float32Array(micAnalyser.fftSize);
+      micAnalyser.getFloatTimeDomainData(b1);
+      let p1 = 0; for (let i = 0; i < b1.length; i++) { const v = Math.abs(b1[i]); if (v > p1) p1 = v; }
+      const db1 = 20 * Math.log10(p1 || 1e-6);
+      ui.meterMic.style.width = (Math.min(1, Math.max(0, (db1 + 60) / 60)) * 100) + '%';
+      ui.dbMic.textContent = isFinite(db1) ? db1.toFixed(1) + ' dB' : '–∞ dB';
+
+      if (gtrAnalyser) {
+        const b2 = new Float32Array(gtrAnalyser.fftSize);
+        gtrAnalyser.getFloatTimeDomainData(b2);
+        let p2 = 0; for (let i = 0; i < b2.length; i++) { const v = Math.abs(b2[i]); if (v > p2) p2 = v; }
+        const db2 = 20 * Math.log10(p2 || 1e-6);
+        ui.meterGtr.style.width = (Math.min(1, Math.max(0, (db2 + 60) / 60)) * 100) + '%';
+        ui.dbGtr.textContent = isFinite(db2) ? db2.toFixed(1) + ' dB' : '–∞ dB';
+      }
+      requestAnimationFrame(meterLoop);
+    }
+
+    // ======= Tap tempo & sync =======
+    function setDelayFromBPM() {
+      const div = parseFloat(ui.noteDiv.value);
+      const base = (60000 / bpm) * div;                 // base musical delay
+      const offset = parseFloat(ui.echoOffset?.value || 0); // signed ms
+      const ms = Math.max(1, base + offset);            // allow earlier first hit with negative
+
+      ui.delayMs.textContent = ms.toFixed(0) + ' ms';
+      delayNode.delayTime.setTargetAtTime(ms / 1000, ctx.currentTime, 0.01);
+
+      // keep manual slider display aligned to the effective time
+      ui.delayTime.value = Math.round(ms);
+      ui.delayTimeVal.textContent = ui.delayTime.value;
+
+      if (ui.echoOffsetVal) ui.echoOffsetVal.textContent = (offset >= 0 ? '+' : '') + Math.round(offset);
+      ui.bpmReadout.textContent = `BPM: ${Math.round(bpm)}`;
+    }
+    function tap() {
+      const now = performance.now();
+      taps = taps.filter(t => now - t < 2500);
+      taps.push(now);
+      if (taps.length >= 2) {
+        const intervals = [];
+        for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i - 1]);
+        const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+        bpm = Math.min(220, Math.max(50, 60000 / avg));
+        setDelayFromBPM();
+      }
+    }
+
+    // ======= Recording =======
+    function toggleRecord() {
+      if (!ctx || !recDest) return;
+      if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); ui.recBtn.textContent = 'Start Recording'; return; }
+      ui.dl.style.display = 'none';
+      mediaRec = new MediaRecorder(recDest.stream);
+      recChunks = [];
+      mediaRec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+      mediaRec.onstop = () => {
+        const blob = new Blob(recChunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        ui.dl.href = url; ui.dl.download = 'echotune-take.webm';
+        ui.dl.textContent = 'Download last take'; ui.dl.style.display = 'inline-block';
+      };
+      mediaRec.start(); ui.recBtn.textContent = 'Stop Recording';
+    }
+
+    // ======= Presets =======
+    const PRESETS = {
+      morgan() {
+        ui.pitchOn.checked = true; ui.scale.value = 'chromatic'; ui.key.value = 9; // A
+        ui.retune.value = 0.9; ui.strength.value = 0.95; ui.humanize.value = 0.2;
+        ui.noteDiv.value = '0.75'; bpm = 85;
+        ui.echoOffset.value = -60; // earlier first repeat (tighter)
+        ui.delayTime.value = 320; ui.feedback.value = 0.32; ui.hfDamp.value = 4200; ui.duckAmt.value = 0.6;
+        ui.reverbAmt.value = 0.55; ui.reverbTail.value = 3.8; ui.preDelay.value = 60;
+        ui.dry.value = 0.78; ui.wet.value = 0.64; ui.master.value = 0.92; ui.limiterOn.checked = true;
+        ui.harm3.value = 0.0; ui.harm6.value = 0.0; ui.harmOct.value = 0.15;
+        ui.gtrOn.checked = true; ui.gtrLevel.value = 0.75; ui.chorusAmt.value = 0.12; ui.gtrRev.value = 0.22;
+        applyUI(); setDelayFromBPM();
+      },
+      stairwell() {
+        ui.pitchOn.checked = false;
+        ui.noteDiv.value = '1'; bpm = 72;
+        ui.echoOffset.value = 0;
+        ui.reverbAmt.value = 0.7; ui.reverbTail.value = 5.2; ui.preDelay.value = 35;
+        ui.delayTime.value = 180; ui.feedback.value = 0.25; ui.hfDamp.value = 3500; ui.duckAmt.value = 0.4;
+        ui.dry.value = 0.7; ui.wet.value = 0.6; ui.master.value = 0.9; applyUI(); setDelayFromBPM();
+      },
+      ballad() {
+        ui.pitchOn.checked = true; ui.scale.value = 'major'; ui.key.value = 0;
+        ui.retune.value = 0.6; ui.strength.value = 0.8; ui.humanize.value = 0.35;
+        ui.noteDiv.value = '0.75'; bpm = 68;
+        ui.echoOffset.value = -30;
+        ui.reverbAmt.value = 0.62; ui.reverbTail.value = 4.8; ui.preDelay.value = 70;
+        ui.delayTime.value = 420; ui.feedback.value = 0.28; ui.hfDamp.value = 4200; ui.duckAmt.value = 0.45;
+        ui.dry.value = 0.74; ui.wet.value = 0.58; applyUI(); setDelayFromBPM();
+      },
+      loose() {
+        ui.pitchOn.checked = true; ui.scale.value = 'chromatic';
+        ui.retune.value = 0.4; ui.strength.value = 0.45; ui.humanize.value = 0.55;
+        ui.noteDiv.value = '0.5'; bpm = 90;
+        ui.echoOffset.value = -20;
+        ui.delayTime.value = 260; ui.feedback.value = 0.2;
+        ui.reverbAmt.value = 0.35; ui.reverbTail.value = 2.2;
+        ui.dry.value = 0.85; ui.wet.value = 0.35; applyUI(); setDelayFromBPM();
+      }
+    };
+
+    function applyUI() {
+      ['retune','strength','humanize','delayTime','feedback','hfDamp','duckAmt','reverbAmt','reverbTail','preDelay','dry','wet','master','gtrLevel','chorusAmt','gtrRev','harm3','harm6','harmOct']
+        .forEach(id => { const el = ui[id]; const lab = id + 'Val'; if (ui[lab]) ui[lab].textContent = (id === 'delayTime' ? el.value : (+el.value).toFixed(2)); });
+      if (ctx) {
+        dryGain.gain.value = +ui.dry.value; wetGain.gain.value = +ui.wet.value; masterGain.gain.value = +ui.master.value;
+        delayNode.delayTime.value = +ui.delayTime.value / 1000; fbGain.gain.value = +ui.feedback.value; hfFilter.frequency.value = +ui.hfDamp.value; duckGain.gain.value = 1;
+        reverbGain.gain.value = +ui.reverbAmt.value; preDelayNode.delayTime.value = +ui.preDelay.value / 1000; buildIR(+ui.reverbTail.value);
+        gtrGain.gain.value = +ui.gtrLevel.value; chorusDepth.gain.value = 0.003 * (+ui.chorusAmt.value * 1.8); gtrToRevGain.gain.value = +ui.gtrRev.value;
+        setHarmonyIntervals();
+      }
+    }
+
+    // ======= Simple Mode (Quick Controls) =======
+    function map(v,a,b,c,d){ return c + ((v-a)/(b-a))*(d-c); }
+    function setQuickLabels(){
+      const L = (v,labels)=> v<=5?labels[0]: v<=30?labels[1]: v<=60?labels[2]: v<=85?labels[3]: labels[4];
+      ui.qTuneLabel.textContent = L(+ui.qTune.value, ['Off','Light','Natural','Snappy','T-Pain']);
+      ui.qEchoLabel.textContent = L(+ui.qEcho.value, ['Off','Slap','Groovy','Thick','Big']);
+      ui.qVerbLabel.textContent = L(+ui.qVerb.value, ['Dry','Room','Hall','Big Hall','Cathedral']);
+    }
+    function applyQuick(){
+      // Autotune mapping
+      const t = +ui.qTune.value;
+      if (t <= 0) { ui.pitchOn.checked = false; }
+      else { ui.pitchOn.checked = true; ui.retune.value = map(t,1,100,0.3,0.95).toFixed(2); ui.strength.value = map(t,1,100,0.5,0.98).toFixed(2); ui.humanize.value = map(100-t,0,100,0.1,0.6).toFixed(2); }
+
+      // Echo mapping (keep dotted-8th sync)
+      const e = +ui.qEcho.value;
+      ui.noteDiv.value='0.75';
+      ui.feedback.value = (0.05 + 0.45*e/100).toFixed(2);
+      ui.duckAmt.value = (0.45 + 0.25*e/100).toFixed(2);
+      ui.wet.value = (0.45 + 0.35*e/100).toFixed(2);
+      setDelayFromBPM();
+
+      // Reverb mapping
+      const r = +ui.qVerb.value;
+      ui.reverbAmt.value = (0.0 + 0.70*r/100).toFixed(2);
+      ui.reverbTail.value = (1.4 + 3.6*r/100).toFixed(1);
+      ui.preDelay.value = (30 + 50*r/100).toFixed(0);
+
+      applyUI();
+    }
+
+    // ======= Event wiring =======
+    initKeys();
+    ui.start.onclick = async () => {
+      await ensureContext(); await startAudio(); PRESETS.morgan();
+      if (typeof syncQuickFromAdvanced === 'function') { syncQuickFromAdvanced(); if (typeof setQuickLabels === 'function') setQuickLabels(); }
+      ui.start.disabled = true; ui.start.textContent = 'Audio Enabled';
+    };
+    ui.micSel.onchange = startAudio; ui.gtrSel.onchange = startAudio;
+    ui.bypass.onclick = () => { bypass = !bypass; ui.bypass.textContent = bypass ? 'Bypassed' : 'Bypass'; if (ctx) { if (bypass) mixBus.disconnect(); else mixBus.connect(masterGain); } };
+    ui.mute.onclick = () => { muted = !muted; ui.mute.textContent = muted ? 'Unmute' : 'Mute'; if (ctx) { muted ? ctx.suspend() : ctx.resume(); } };
+    ui.tap.onclick = () => tap();
+
+    ui.pitchOn.onchange = () => { pitchEnabled = ui.pitchOn.checked; buildGraph(); };
+    ['retune','strength','humanize','delayTime','feedback','hfDamp','duckAmt','reverbAmt','reverbTail','preDelay','dry','wet','master','gtrLevel','chorusAmt','gtrRev','harm3','harm6','harmOct']
+      .forEach(id => { ui[id].oninput = () => { applyUI(); if (typeof syncQuickFromAdvanced === 'function') { syncQuickFromAdvanced(); if (typeof setQuickLabels === 'function') setQuickLabels(); } }; });
+    ui.noteDiv.onchange = () => setDelayFromBPM();
+    if (ui.echoOffset) ui.echoOffset.oninput = () => setDelayFromBPM();
+
+    // Preset buttons
+    document.querySelectorAll('[data-preset]').forEach(btn => btn.onclick = () => {
+      const p = btn.getAttribute('data-preset');
+      if (PRESETS[p]) { PRESETS[p](); if (typeof syncQuickFromAdvanced === 'function') { syncQuickFromAdvanced(); if (typeof setQuickLabels === 'function') setQuickLabels(); } }
+    });
+
+    // Recording
+    ui.recBtn.onclick = () => toggleRecord();
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.key === ' ') { e.preventDefault(); ui.bypass.click(); }
+      if (e.key === 'r' || e.key === 'R') { toggleRecord(); }
+      if (e.key === 't' || e.key === 'T') { tap(); }
+      if (e.key === '1') { ui.harm3.value = (+ui.harm3.value > 0 ? 0 : 0.18); applyUI(); }
+      if (e.key === '2') { ui.harm6.value = (+ui.harm6.value > 0 ? 0 : 0.12); applyUI(); }
+      if (e.key === '3') { ui.harmOct.value = (+ui.harmOct.value > 0 ? 0 : 0.2); applyUI(); }
+      if (e.key === 'k' || e.key === 'K') { ui.key.value = (parseInt(ui.key.value, 10) + 1) % 12; }
+      if (e.key === 'j' || e.key === 'J') { ui.key.value = (parseInt(ui.key.value, 10) + 11) % 12; }
+    });
+
+    // Initial labels
+    applyUI();
+  </script>
+
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      const adv = document.getElementById('advanced');
+      const advToggle = $('advToggle');
+      if (advToggle && adv) {
+        advToggle.onclick = () => {
+          const hidden = adv.classList.toggle('hidden');
+          advToggle.textContent = hidden ? 'Show Advanced Controls' : 'Hide Advanced Controls';
+        };
+      }
+      const qTune = $('qTune'), qEcho = $('qEcho'), qVerb = $('qVerb');
+      function setQL() { if (typeof setQuickLabels === 'function') setQuickLabels(); }
+      function applyQ() { if (typeof applyQuick === 'function') { applyQuick(); setQL(); } }
+      [qTune, qEcho, qVerb].forEach(el => { if (el) el.oninput = applyQ; });
+      setQL();
+    })();
+  </script>
+
+  <script>
+    // Make Simple Mode reflect Advanced settings (e.g., when pressing presets)
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function invMap(v, c, d, a, b) { return a + ((v - c) / (d - c)) * (b - a); }
+    function syncQuickFromAdvanced() {
+      try {
+        // Autotune → qTune
+        const ret = parseFloat(document.getElementById('retune').value || '0.9');
+        const str = parseFloat(document.getElementById('strength').value || '0.95');
+        const hum = parseFloat(document.getElementById('humanize').value || '0.2');
+        let t1 = invMap(ret, 0.3, 0.95, 1, 100);
+        let t2 = invMap(str, 0.5, 0.98, 1, 100);
+        let t3 = invMap(hum, 0.1, 0.6, 100, 0); // more humanize => less snappy
+        const t = clamp(Math.round(0.6 * t1 + 0.35 * t2 + 0.05 * t3), 0, 100);
+        const qTune = document.getElementById('qTune'); if (qTune) qTune.value = t;
+
+        // Echo → qEcho
+        const fb = parseFloat(document.getElementById('feedback').value || '0.3');
+        const wet = parseFloat(document.getElementById('wet').value || '0.6');
+        const duck = parseFloat(document.getElementById('duckAmt').value || '0.5');
+        let e1 = invMap(fb, 0.05, 0.5, 0, 100);
+        let e2 = invMap(wet, 0.45, 0.8, 0, 100);
+        let e3 = invMap(duck, 0.45, 0.7, 0, 100);
+        const e = clamp(Math.round(0.6 * e1 + 0.25 * e2 + 0.15 * e3), 0, 100);
+        const qEcho = document.getElementById('qEcho'); if (qEcho) qEcho.value = e;
+
+        // Reverb → qVerb
+        const rAmt = parseFloat(document.getElementById('reverbAmt').value || '0.5');
+        const rTail = parseFloat(document.getElementById('reverbTail').value || '3.0');
+        const pre = parseFloat(document.getElementById('preDelay').value || '50');
+        let r1 = invMap(rAmt, 0.0, 0.7, 0, 100);
+        let r2 = invMap(rTail, 1.4, 5.0, 0, 100);
+        let r3 = invMap(pre, 30, 80, 0, 100);
+        const r = clamp(Math.round(0.5 * r1 + 0.4 * r2 + 0.1 * r3), 0, 100);
+        const qVerb = document.getElementById('qVerb'); if (qVerb) qVerb.value = r;
+      } catch (e) { /* no-op */ }
+    }
+  </script>
+</body>
+</html>
+
